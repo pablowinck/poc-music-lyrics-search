@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LyricFind - Encontre artistas por letras</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        
+        .animate-slide-up {
+            animation: slideUp 0.4s ease-out;
+        }
+        
+        .animate-pulse-slow {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .search-focus {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .hover-lift {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+        
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 via-white to-indigo-50 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Mock data - Em produção, isso viria de uma API real
+        const mockArtists = [
+            {
+                id: 1,
+                name: "Legião Urbana",
+                genre: "Rock Nacional",
+                image: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300&h=300&fit=crop",
+                matchedLyrics: "Que país é este?",
+                matchedSongs: ["Que País é Este", "Faroeste Caboclo"],
+                popularity: 98
+            },
+            {
+                id: 2,
+                name: "Caetano Veloso",
+                genre: "MPB",
+                image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop",
+                matchedLyrics: "É preciso estar atento e forte",
+                matchedSongs: ["Sampa", "Alegria Alegria"],
+                popularity: 95
+            },
+            {
+                id: 3,
+                name: "Chico Buarque",
+                genre: "MPB",
+                image: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=300&h=300&fit=crop",
+                matchedLyrics: "Apesar de você",
+                matchedSongs: ["Construção", "Apesar de Você"],
+                popularity: 96
+            },
+            {
+                id: 4,
+                name: "Cazuza",
+                genre: "Rock",
+                image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop",
+                matchedLyrics: "Meu partido é um coração partido",
+                matchedSongs: ["Ideologia", "Brasil"],
+                popularity: 94
+            }
+        ];
+
+        const App = () => {
+            const [searchQuery, setSearchQuery] = useState("");
+            const [results, setResults] = useState([]);
+            const [isSearching, setIsSearching] = useState(false);
+            const [hasSearched, setHasSearched] = useState(false);
+            const [selectedArtist, setSelectedArtist] = useState(null);
+            const searchInputRef = useRef(null);
+
+            useEffect(() => {
+                searchInputRef.current?.focus();
+            }, []);
+
+            const handleSearch = () => {
+                if (!searchQuery.trim()) return;
+                
+                setIsSearching(true);
+                setHasSearched(true);
+                
+                // Simula chamada API
+                setTimeout(() => {
+                    const filtered = mockArtists.filter(artist => 
+                        artist.matchedLyrics.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        artist.name.toLowerCase().includes(searchQuery.toLowerCase())
+                    );
+                    setResults(filtered);
+                    setIsSearching(false);
+                }, 800);
+            };
+
+            const handleKeyPress = (e) => {
+                if (e.key === 'Enter') {
+                    handleSearch();
+                }
+            };
+
+            const clearSearch = () => {
+                setSearchQuery("");
+                setResults([]);
+                setHasSearched(false);
+                setSelectedArtist(null);
+                searchInputRef.current?.focus();
+            };
+
+            return (
+                <div className="min-h-screen py-8 px-4">
+                    {/* Header */}
+                    <header className="max-w-6xl mx-auto mb-12 text-center">
+                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full gradient-bg mb-4 shadow-lg">
+                            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                            </svg>
+                        </div>
+                        <h1 className="text-5xl font-bold text-gray-900 mb-3">
+                            Lyric<span className="text-transparent bg-clip-text gradient-bg">Find</span>
+                        </h1>
+                        <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                            Encontre seus artistas favoritos através de trechos de letras que você se lembra
+                        </p>
+                    </header>
+
+                    {/* Search Section */}
+                    <div className="max-w-3xl mx-auto mb-12">
+                        <div className="glass-morphism rounded-2xl p-8 shadow-xl">
+                            <div className="relative">
+                                <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                                    <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </div>
+                                <input
+                                    ref={searchInputRef}
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onKeyPress={handleKeyPress}
+                                    placeholder="Digite um trecho da letra que você lembra..."
+                                    className="w-full pl-14 pr-32 py-5 text-lg rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none focus:ring-0 transition-all"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        onClick={clearSearch}
+                                        className="absolute right-28 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                )}
+                                <button
+                                    onClick={handleSearch}
+                                    disabled={!searchQuery.trim() || isSearching}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 gradient-bg text-white px-6 py-3 rounded-lg font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg"
+                                >
+                                    {isSearching ? 'Buscando...' : 'Buscar'}
+                                </button>
+                            </div>
+                            
+                            {/* Search Tips */}
+                            <div className="mt-6 flex flex-wrap gap-2">
+                                <span className="text-sm text-gray-500">Tente buscar:</span>
+                                {["país é este", "atento e forte", "coração partido"].map((tip, idx) => (
+                                    <button
+                                        key={idx}
+                                        onClick={() => {
+                                            setSearchQuery(tip);
+                                            setTimeout(handleSearch, 100);
+                                        }}
+                                        className="text-sm px-3 py-1 bg-white rounded-full border border-gray-200 hover:border-indigo-400 hover:text-indigo-600 transition-all"
+                                    >
+                                        "{tip}"
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Loading State */}
+                    {isSearching && (
+                        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-slide-up">
+                            {[1, 2, 3].map((i) => (
+                                <div key={i} className="bg-white rounded-2xl p-6 shadow-lg">
+                                    <div className="skeleton w-full h-48 rounded-xl mb-4"></div>
+                                    <div className="skeleton h-6 w-3/4 rounded mb-3"></div>
+                                    <div className="skeleton h-4 w-1/2 rounded mb-4"></div>
+                                    <div className="skeleton h-4 w-full rounded"></div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Results */}
+                    {!isSearching && hasSearched && (
+                        <div className="max-w-6xl mx-auto">
+                            {results.length > 0 ? (
+                                <>
+                                    <div className="mb-6 flex items-center justify-between">
+                                        <h2 className="text-2xl font-semibold text-gray-900">
+                                            {results.length} {results.length === 1 ? 'artista encontrado' : 'artistas encontrados'}
+                                        </h2>
+                                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                            </svg>
+                                            Ordenado por relevância
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {results.map((artist, idx) => (
+                                            <div
+                                                key={artist.id}
+                                                className="bg-white rounded-2xl overflow-hidden shadow-lg hover-lift cursor-pointer animate-slide-up"
+                                                style={{ animationDelay: `${idx * 100}ms` }}
+                                                onClick={() => setSelectedArtist(artist)}
+                                            >
+                                                <div className="relative h-48 overflow-hidden">
+                                                    <img
+                                                        src={artist.image}
+                                                        alt={artist.name}
+                                                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-110"
+                                                    />
+                                                    <div className="absolute top-3 right-3 bg-white px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+                                                        <svg className="w-3 h-3 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                                        </svg>
+                                                        {artist.popularity}%
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="p-6">
+                                                    <h3 className="text-xl font-bold text-gray-900 mb-2">{artist.name}</h3>
+                                                    <p className="text-sm text-indigo-600 font-medium mb-3">{artist.genre}</p>
+                                                    
+                                                    <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                                                        <div className="flex items-start gap-2">
+                                                            <svg className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                                                            </svg>
+                                                            <p className="text-sm text-gray-600 italic">"{artist.matchedLyrics}"</p>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {artist.matchedSongs.slice(0, 2).map((song, i) => (
+                                                            <span key={i} className="text-xs px-2 py-1 bg-indigo-50 text-indigo-700 rounded-full">
+                                                                {song}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="text-center py-16 animate-slide-up">
+                                    <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-100 mb-6">
+                                        <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </div>
+                                    <h3 className="text-2xl font-semibold text-gray-900 mb-3">Nenhum resultado encontrado</h3>
+                                    <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                                        Não encontramos artistas com esse trecho de letra. Tente buscar com outras palavras ou trechos diferentes.
+                                    </p>
+                                    <button
+                                        onClick={clearSearch}
+                                        className="gradient-bg text-white px-6 py-3 rounded-lg font-medium hover:opacity-90 transition-all shadow-lg"
+                                    >
+                                        Fazer nova busca
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Modal Artist Details */}
+                    {selectedArtist && (
+                        <div 
+                            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+                            onClick={() => setSelectedArtist(null)}
+                        >
+                            <div 
+                                className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-slide-up"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <div className="relative h-64 overflow-hidden rounded-t-3xl">
+                                    <img
+                                        src={selectedArtist.image}
+                                        alt={selectedArtist.name}
+                                        className="w-full h-full object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                                    <button
+                                        onClick={() => setSelectedArtist(null)}
+                                        className="absolute top-4 right-4 bg-white rounded-full p-2 hover:bg-gray-100 transition-colors"
+                                    >
+                                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                    <div className="absolute bottom-6 left-6">
+                                        <h2 className="text-4xl font-bold text-white mb-2">{selectedArtist.name}</h2>
+                                        <p className="text-white/90 text-lg">{selectedArtist.genre}</p>
+                                    </div>
+                                </div>
+                                
+                                <div className="p-8">
+                                    <div className="mb-6">
+                                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Músicas correspondentes</h3>
+                                        <div className="space-y-2">
+                                            {selectedArtist.matchedSongs.map((song, i) => (
+                                                <div key={i} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                                    <div className="w-10 h-10 rounded-full gradient-bg flex items-center justify-center text-white font-semibold">
+                                                        {i + 1}
+                                                    </div>
+                                                    <span className="text-gray-900 font-medium">{song}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex gap-3">
+                                        <button className="flex-1 gradient-bg text-white py-3 rounded-lg font-medium hover:opacity-90 transition-all shadow-lg">
+                                            Ouvir no Spotify
+                                        </button>
+                                        <button className="px-6 py-3 border-2 border-gray-200 rounded-lg font-medium hover:border-indigo-500 hover:text-indigo-600 transition-all">
+                                            Compartilhar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Empty State - Initial */}
+                    {!hasSearched && (
+                        <div className="max-w-3xl mx-auto text-center py-16">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                                {[
+                                    { icon: "🎵", text: "Busque por letra" },
+                                    { icon: "🎤", text: "Descubra artistas" },
+                                    { icon: "💿", text: "Encontre músicas" },
+                                    { icon: "❤️", text: "Salve favoritos" }
+                                ].map((feature, idx) => (
+                                    <div key={idx} className="bg-white p-6 rounded-2xl shadow-md hover-lift">
+                                        <div className="text-4xl mb-3">{feature.icon}</div>
+                                        <p className="text-sm font-medium text-gray-700">{feature.text}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <p className="text-gray-500 text-sm">
+                                Digite um trecho de letra acima para começar sua busca
+                            </p>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
